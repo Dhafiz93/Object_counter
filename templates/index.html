@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Vision IA - Comptage Automatique d'Objets</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Tailwind CSS avec personnalisation -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        },
+                        secondary: {
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(10px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .file-upload-area {
+            border: 2px dashed #d1d5db;
+            border-radius: 0.75rem;
+            transition: all 0.3s ease;
+        }
+        
+        .file-upload-area:hover, .file-upload-area.dragover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .distribution-bar {
+            height: 24px;
+            background: linear-gradient(90deg, #3b82f6, #60a5fa);
+            border-radius: 4px;
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen p-4 md:p-6">
+    <div class="max-w-6xl mx-auto">
+        <!-- En-tête -->
+        <div class="text-center mb-8 md:mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-primary-600 to-blue-500 rounded-2xl shadow-lg mb-4">
+                <i class="fas fa-microscope text-white text-2xl"></i>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+                <span class="bg-gradient-to-r from-primary-600 to-blue-500 bg-clip-text text-transparent">
+                    Vision IA
+                </span>
+            </h1>
+            <p class="text-gray-600 text-lg max-w-2xl mx-auto">
+                Système intelligent de comptage automatique d'objets
+            </p>
+        </div>
+                <div class="flex justify-center gap-4 mb-6">
+    <a href="/batch" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-purple-500 to-purple-600 
+                            text-white font-semibold rounded-lg hover:shadow-md transition-all duration-300">
+        <i class="fas fa-images mr-2"></i>Traitement par lot
+    </a>
+    <a href="/stats" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 
+                            text-white font-semibold rounded-lg hover:shadow-md transition-all duration-300">
+        <i class="fas fa-chart-line mr-2"></i>Statistiques
+    </a>
+</div>
+        <!-- Carte principale -->
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden mb-8">
+            <!-- Section d'upload -->
+            <div class="p-6 md:p-8">
+                <div class="mb-2">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-1">Analyse d'image</h2>
+                    <p class="text-gray-600">Chargez une image pour détecter et analyser automatiquement les objets</p>
+                </div>
+                
+                <form method="POST" enctype="multipart/form-data" id="uploadForm" class="space-y-6">
+                    <!-- Vérité terrain optionnelle -->
+                    <div class="bg-blue-50 rounded-xl p-4">
+                        <label for="ground_truth" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-bullseye text-blue-600 mr-2"></i>
+                            Vérité terrain (optionnelle)
+                        </label>
+                        <input type="number" id="ground_truth" name="ground_truth" 
+                               placeholder="Nombre réel d'objets (pour calculer la précision)"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <p class="text-gray-500 text-sm mt-2">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Renseignez le nombre réel d'objets pour calculer la précision de détection
+                        </p>
+                    </div>
+                    
+                    <!-- Zone de drag & drop améliorée -->
+                    <div class="file-upload-area p-8 text-center cursor-pointer" id="dropZone">
+                        <input type="file" name="image" id="fileInput" accept="image/*" required 
+                               class="hidden">
+                        <div class="flex flex-col items-center">
+                            <div class="w-20 h-20 bg-primary-100 rounded-full flex items-center justify-center mb-4">
+                                <i class="fas fa-cloud-upload-alt text-3xl text-primary-600"></i>
+                            </div>
+                            <h3 class="text-xl font-semibold text-gray-800 mb-2">
+                                <label for="fileInput" class="cursor-pointer">
+                                    Déposez votre image ici
+                                </label>
+                            </h3>
+                            <p class="text-gray-500 mb-4">ou cliquez pour sélectionner un fichier</p>
+                            
+                            <label for="fileInput" class="cursor-pointer inline-flex items-center px-6 py-3 
+                                   bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold 
+                                   rounded-lg shadow-md hover:shadow-lg transition-all duration-300">
+                                <i class="fas fa-folder-open mr-2"></i>
+                                Parcourir les fichiers
+                            </label>
+                            
+                            <div class="mt-4 text-sm text-gray-400">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                Formats supportés: JPG, PNG, BMP • Max 16MB
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Aperçu de l'image -->
+                    <div id="imagePreviewContainer" class="hidden">
+                        <h4 class="font-semibold text-gray-700 mb-3 flex items-center">
+                            <i class="fas fa-image mr-2 text-primary-600"></i>
+                            Aperçu de l'image
+                        </h4>
+                        <div class="relative rounded-xl overflow-hidden border border-gray-200 shadow-sm">
+                            <img id="imagePreview" class="w-full max-h-64 object-contain bg-gray-50" alt="Aperçu">
+                            <button type="button" onclick="clearPreview()" 
+                                    class="absolute top-3 right-3 bg-white/90 hover:bg-white text-gray-700 
+                                           p-2 rounded-full shadow-md transition-colors">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Bouton d'analyse -->
+                    <div class="text-center pt-4">
+                        <button type="submit" id="analyzeBtn"
+                                class="inline-flex items-center px-8 py-3 bg-gradient-to-r from-primary-600 
+                                       to-blue-500 text-white font-bold text-lg rounded-xl shadow-lg 
+                                       hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+                            <i class="fas fa-play-circle mr-3"></i>
+                            Lancer l'analyse IA
+                        </button>
+                    </div>
+                </form>
+                
+                <!-- Indicateur de chargement -->
+                <div id="loadingIndicator" class="hidden mt-6">
+                    <div class="flex flex-col items-center">
+                        <div class="relative w-16 h-16 mb-4">
+                            <div class="absolute inset-0 border-4 border-primary-100 rounded-full"></div>
+                            <div class="absolute inset-0 border-4 border-primary-600 rounded-full 
+                                        border-t-transparent animate-spin"></div>
+                        </div>
+                        <p class="text-gray-700 font-medium">Analyse en cours...</p>
+                        <p class="text-gray-500 text-sm mt-1">L'IA détecte et analyse les objets</p>
+                    </div>
+                </div>
+
+                <!-- Temps de traitement -->
+                {% if processing_time %}
+                <div class="mt-6 p-4 bg-green-50 rounded-xl animate-fade-in">
+                    <div class="flex items-center justify-center">
+                        <i class="fas fa-stopwatch text-green-600 mr-3"></i>
+                        <span class="text-green-800 font-medium">
+                            Traitement effectué en <span class="font-bold">{{ processing_time }} secondes</span>
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Résultats -->
+            {% if count is not none %}
+            <div class="border-t border-gray-200 pt-6 mt-6 animate-fade-in">
+                <!-- En-tête des résultats -->
+                <div class="px-6 md:px-8 mb-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                                <i class="fas fa-chart-bar text-primary-600 mr-2"></i>
+                                Résultats de l'analyse
+                            </h2>
+                            <p class="text-gray-600">Analyse complète effectuée par notre système de vision IA</p>
+                        </div>
+                        
+                        <!-- Badge de comptage -->
+                        <div class="mt-4 md:mt-0">
+                            <div class="bg-gradient-to-r from-green-500 to-emerald-600 text-white 
+                                        px-6 py-3 rounded-xl shadow-md inline-flex items-center">
+                                <i class="fas fa-cube mr-2"></i>
+                                <div>
+                                    <div class="text-sm font-medium">Objets détectés</div>
+                                    <div class="text-3xl font-bold">{{ count }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Cartes de statistiques -->
+                {% if stats %}
+                <div class="px-6 md:px-8 mb-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">📊 Statistiques des surfaces</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Carte moyenne -->
+                        <div class="stats-card p-5 rounded-lg">
+                            <div class="flex items-start">
+                                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center 
+                                            justify-center mr-4">
+                                    <i class="fas fa-ruler-combined text-blue-600"></i>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-500 font-medium">Surface moyenne</div>
+                                    <div class="text-2xl font-bold text-gray-800">{{ stats.mean|round(2) }}</div>
+                                    <div class="text-xs text-gray-400 mt-1">pixels²</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Carte minimum -->
+                        <div class="stats-card p-5 rounded-lg border-l-green-500">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center 
+                                            justify-center mr-4">
+                                    <i class="fas fa-arrow-down text-green-600"></i>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-500 font-medium">Surface minimale</div>
+                                    <div class="text-2xl font-bold text-gray-800">{{ stats.min|round(2) }}</div>
+                                    <div class="text-xs text-gray-400 mt-1">pixels²</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Carte maximum -->
+                        <div class="stats-card p-5 rounded-lg border-l-red-500">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center 
+                                            justify-center mr-4">
+                                    <i class="fas fa-arrow-up text-red-600"></i>
+                                </div>
+                                <div>
+                                    <div class="text-sm text-gray-500 font-medium">Surface maximale</div>
+                                    <div class="text-2xl font-bold text-gray-800">{{ stats.max|round(2) }}</div>
+                                    <div class="text-xs text-gray-400 mt-1">pixels²</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Précision si disponible -->
+                    {% if precision %}
+                    <div class="mt-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-gray-700 font-medium">Précision de détection</span>
+                            <span class="font-bold text-primary-600">{{ precision }}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div class="bg-gradient-to-r from-green-500 to-green-600 h-2.5 rounded-full" 
+                                 style="width: {{ precision }}%"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                
+                <!-- Images résultats -->
+                <div class="px-6 md:px-8 mb-8">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Image annotée -->
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                                <i class="fas fa-search text-primary-600 mr-2"></i>
+                                Image annotée
+                            </h3>
+                            <div class="rounded-lg overflow-hidden border border-gray-200 shadow-md">
+                                <img src="{{ result_image }}" alt="Résultat de la détection" 
+                                     class="w-full h-auto object-contain bg-gray-50">
+                                <div class="bg-gray-50 px-4 py-2 text-sm text-gray-600">
+                                    <i class="fas fa-info-circle text-primary-600 mr-1"></i>
+                                    {{ count }} objets détectés et annotés
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Histogramme -->
+                        {% if histogram_path %}
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                                <i class="fas fa-chart-column text-primary-600 mr-2"></i>
+                                Distribution des surfaces
+                            </h3>
+                            <div class="rounded-lg overflow-hidden border border-gray-200 shadow-md">
+                                <img src="{{ histogram_path }}" alt="Histogramme des tailles" 
+                                     class="w-full h-auto object-contain bg-gray-50">
+                                <div class="bg-gray-50 px-4 py-2 text-sm text-gray-600">
+                                    <i class="fas fa-chart-bar text-primary-600 mr-1"></i>
+                                    Histogramme des surfaces détectées
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Table de distribution -->
+                {% if distribution and distribution|length > 0 %}
+                <div class="px-6 md:px-8 mb-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-table text-primary-600 mr-2"></i>
+                        Répartition des objets par taille
+                    </h3>
+                    <div class="overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        Intervalle de surface
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        Nombre d'objets
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        Pourcentage
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        Visualisation
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                {% for item in distribution %}
+                                {% set percentage = (item.count / count * 100)|round(1) if count > 0 else 0 %}
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                        {{ item.interval }}
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                        {{ item.count }}
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                        {{ percentage }}%
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="w-32 bg-gray-200 rounded-full h-2.5">
+                                            <div class="distribution-bar h-2.5 rounded-full" 
+                                                 style="width: {{ percentage }}%"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Export des données -->
+                <div class="px-6 md:px-8 mb-6">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-download text-primary-600 mr-2"></i>
+                        Exporter les résultats
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <a href="{{ csv_path }}" target="_blank" 
+                           class="group flex items-center justify-between p-5 bg-white border border-gray-200 
+                                  rounded-xl hover:border-primary-300 hover:shadow-md transition-all duration-300">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                                    <i class="fas fa-file-csv text-blue-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-gray-800">CSV Complet</div>
+                                    <div class="text-sm text-gray-500">Données tabulaires détaillées</div>
+                                </div>
+                            </div>
+                            <i class="fas fa-arrow-down text-gray-400 group-hover:text-blue-600 
+                                   transform group-hover:-translate-y-1 transition-all duration-300"></i>
+                        </a>
+                        
+                        <a href="{{ json_path }}" target="_blank" 
+                           class="group flex items-center justify-between p-5 bg-white border border-gray-200 
+                                  rounded-xl hover:border-green-300 hover:shadow-md transition-all duration-300">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-4">
+                                    <i class="fas fa-file-code text-green-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-gray-800">JSON Structuré</div>
+                                    <div class="text-sm text-gray-500">Format pour applications</div>
+                                </div>
+                            </div>
+                            <i class="fas fa-arrow-down text-gray-400 group-hover:text-green-600 
+                                   transform group-hover:-translate-y-1 transition-all duration-300"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Nouvelle analyse -->
+                <div class="px-6 md:px-8 pt-6 border-t border-gray-200">
+                    <div class="text-center">
+                        <a href="/" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-gray-700 
+                                           to-gray-800 text-white font-semibold rounded-lg hover:shadow-lg 
+                                           transition-all duration-300">
+                            <i class="fas fa-redo mr-2"></i>
+                            Effectuer une nouvelle analyse
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Pied de page -->
+        <div class="text-center text-gray-500 text-sm mt-8">
+            <p>© 2023 Vision IA • Système de détection et analyse par intelligence artificielle</p>
+            <p class="mt-1">Précision optimale garantie par nos algorithmes de vision par ordinateur</p>
+        </div>
+    </div>
+
+    <!-- Scripts JavaScript -->
+    <script>
+        // Éléments DOM
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadForm = document.getElementById('uploadForm');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        
+        // Prévisualisation de l'image
+        fileInput.addEventListener('change', function(e) {
+            handleFileSelect(e.target.files[0]);
+        });
+        
+        // Gestion du drag & drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            dropZone.classList.add('dragover');
+        }
+        
+        function unhighlight() {
+            dropZone.classList.remove('dragover');
+        }
+        
+        dropZone.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length) {
+                handleFileSelect(files[0]);
+                fileInput.files = files;
+            }
+        }
+        
+        function handleFileSelect(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
+                    imagePreviewContainer.classList.remove('hidden');
+                    imagePreviewContainer.classList.add('animate-slide-up');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        // Effacer l'aperçu
+        window.clearPreview = function() {
+            imagePreviewContainer.classList.add('hidden');
+            fileInput.value = '';
+        };
+        
+        // Gestion du formulaire
+        uploadForm.addEventListener('submit', function(e) {
+            if (!fileInput.files.length) {
+                e.preventDefault();
+                alert('Veuillez sélectionner une image à analyser.');
+                return;
+            }
+            
+            // Afficher l'indicateur de chargement
+            if (analyzeBtn && loadingIndicator) {
+                analyzeBtn.disabled = true;
+                analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Analyse en cours...';
+                loadingIndicator.classList.remove('hidden');
+                loadingIndicator.classList.add('animate-fade-in');
+            }
+        });
+        
+        // Animation pour les barres de distribution
+        document.addEventListener('DOMContentLoaded', function() {
+            const bars = document.querySelectorAll('.distribution-bar');
+            bars.forEach(bar => {
+                // Réinitialiser la largeur pour l'animation
+                const originalWidth = bar.style.width;
+                bar.style.width = '0%';
+                setTimeout(() => {
+                    bar.style.width = originalWidth;
+                }, 100);
+            });
+        });
+    </script>
+</body>
+</html>

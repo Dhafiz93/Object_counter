@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistiques - Vision IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .stats-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-left: 4px solid #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen p-4">
+    <div class="max-w-6xl mx-auto">
+        <!-- Navigation -->
+        <div class="mb-8 flex justify-between items-center">
+            <a href="/" class="text-blue-600 hover:text-blue-800 flex items-center">
+                <i class="fas fa-arrow-left mr-2"></i> Retour à l'accueil
+            </a>
+            <div class="flex gap-4">
+                <a href="/batch" class="text-blue-600 hover:text-blue-800 flex items-center">
+                    <i class="fas fa-images mr-2"></i> Traitement par lot
+                </a>
+                <a href="/" class="text-blue-600 hover:text-blue-800 flex items-center">
+                    <i class="fas fa-home mr-2"></i> Accueil
+                </a>
+            </div>
+        </div>
+
+        <!-- En-tête -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-600 to-blue-500 rounded-2xl shadow-lg mb-4">
+                <i class="fas fa-chart-line text-white text-2xl"></i>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+                <span class="bg-gradient-to-r from-blue-600 to-blue-500 bg-clip-text text-transparent">
+                    Statistiques du système
+                </span>
+            </h1>
+            <p class="text-gray-600 text-lg max-w-2xl mx-auto">
+                Analyse d'utilisation et performance du système Vision IA
+            </p>
+        </div>
+
+        <!-- Cartes de statistiques -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="stats-card p-6 rounded-2xl shadow-lg">
+                <div class="flex items-center mb-4">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                        <i class="fas fa-upload text-blue-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800">Images uploadées</h3>
+                        <p class="text-gray-500 text-sm">Nombre total d'images traitées</p>
+                    </div>
+                </div>
+                <div class="text-4xl font-bold text-blue-600 mb-2">{{ upload_count }}</div>
+                <div class="text-gray-500 text-sm">Depuis le lancement du système</div>
+            </div>
+
+            <div class="stats-card p-6 rounded-2xl shadow-lg border-l-green-500">
+                <div class="flex items-center mb-4">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-4">
+                        <i class="fas fa-file-alt text-green-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800">Résultats générés</h3>
+                        <p class="text-gray-500 text-sm">Fichiers de sortie créés</p>
+                    </div>
+                </div>
+                <div class="text-4xl font-bold text-green-600 mb-2">{{ result_count }}</div>
+                <div class="text-gray-500 text-sm">Images annotées et rapports</div>
+            </div>
+
+            <div class="stats-card p-6 rounded-2xl shadow-lg border-l-purple-500">
+                <div class="flex items-center mb-4">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mr-4">
+                        <i class="fas fa-hdd text-purple-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800">Espace de stockage</h3>
+                        <p class="text-gray-500 text-sm">Utilisation du disque</p>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-sm font-medium text-gray-700">Uploads</span>
+                            <span class="text-sm font-medium text-gray-700">{{ upload_size }} MB</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-blue-600 h-2 rounded-full" 
+                                 style="width: {{ (upload_size/total_size*100) if total_size > 0 else 0 }}%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-sm font-medium text-gray-700">Résultats</span>
+                            <span class="text-sm font-medium text-gray-700">{{ result_size }} MB</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-green-600 h-2 rounded-full" 
+                                 style="width: {{ (result_size/total_size*100) if total_size > 0 else 0 }}%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 text-sm text-gray-500">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Total: {{ total_size }} MB
+                </div>
+            </div>
+
+            <div class="stats-card p-6 rounded-2xl shadow-lg border-l-red-500">
+                <div class="flex items-center mb-4">
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mr-4">
+                        <i class="fas fa-cogs text-red-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800">Nettoyage</h3>
+                        <p class="text-gray-500 text-sm">Gestion des fichiers</p>
+                    </div>
+                </div>
+                <p class="text-gray-600 mb-4">
+                    Les fichiers sont automatiquement nettoyés après 24 heures. 
+                    Vous pouvez forcer le nettoyage manuellement.
+                </p>
+                <form action="/clear" method="POST" onsubmit="return confirm('Êtes-vous sûr de vouloir nettoyer tous les fichiers ?');">
+                    <button type="submit" 
+                            class="w-full bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 
+                                   text-white font-medium py-3 px-4 rounded-lg transition-all duration-300 
+                                   transform hover:-translate-y-1 flex items-center justify-center shadow-md hover:shadow-lg">
+                        <i class="fas fa-trash-alt mr-2"></i>
+                        Nettoyer les fichiers temporaires
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Section d'information -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-8">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-info-circle text-blue-600 mr-2"></i> Informations système
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-blue-50 p-5 rounded-xl">
+                    <h4 class="font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-cube text-blue-600 mr-2"></i> Fonctionnalités
+                    </h4>
+                    <ul class="text-gray-600 space-y-2">
+                        <li class="flex items-center"><i class="fas fa-check text-green-500 mr-2"></i> Détection automatique d'objets</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-500 mr-2"></i> Analyse statistique complète</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-500 mr-2"></i> Traitement par lot</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-500 mr-2"></i> Export CSV et JSON</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-500 mr-2"></i> Histogrammes interactifs</li>
+                    </ul>
+                </div>
+                
+                <div class="bg-green-50 p-5 rounded-xl">
+                    <h4 class="font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-shield-alt text-green-600 mr-2"></i> Sécurité
+                    </h4>
+                    <ul class="text-gray-600 space-y-2">
+                        <li class="flex items-center"><i class="fas fa-lock text-green-500 mr-2"></i> Validation des fichiers</li>
+                        <li class="flex items-center"><i class="fas fa-clock text-green-500 mr-2"></i> Nettoyage automatique</li>
+                        <li class="flex items-center"><i class="fas fa-file-shield text-green-500 mr-2"></i> Noms sécurisés</li>
+                        <li class="flex items-center"><i class="fas fa-memory text-green-500 mr-2"></i> Limite de taille 16MB</li>
+                        <li class="flex items-center"><i class="fas fa-history text-green-500 mr-2"></i> Gestion des versions</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pied de page -->
+        <div class="text-center text-gray-500 text-sm mt-8">
+            <p>© 2023 Vision IA • Système de détection et analyse par intelligence artificielle</p>
+            <p class="mt-1">Version 1.0 • Basé sur OpenCV et Flask</p>
+        </div>
+    </div>
+
+    <script>
+        // Confirmation de nettoyage
+        document.querySelector('form[action="/clear"]')?.addEventListener('submit', function(e) {
+            if (!confirm('Cette action supprimera tous les fichiers de plus de 1 heure. Cette action est irréversible. Continuer ?')) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>

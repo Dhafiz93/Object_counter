@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traitement par lot - Comptage d'objets</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 min-h-screen p-4">
+    <div class="max-w-6xl mx-auto">
+        <!-- Navigation -->
+        <div class="mb-8">
+            <a href="/" class="text-blue-600 hover:text-blue-800">
+                <i class="fas fa-arrow-left mr-2"></i> Retour à l'accueil
+            </a>
+        </div>
+
+        <!-- En-tête -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                <i class="fas fa-images text-blue-600 mr-2"></i> Traitement par lot
+            </h1>
+            <p class="text-gray-600">Téléchargez plusieurs images à la fois pour un traitement automatique</p>
+        </div>
+
+        <!-- Messages -->
+        {% if error_message %}
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            {{ error_message }}
+        </div>
+        {% endif %}
+
+        {% if success_message %}
+        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
+            {{ success_message }}
+        </div>
+        {% endif %}
+
+        <!-- Formulaire -->
+        <div class="bg-white rounded-lg shadow p-6 mb-8">
+            <form method="POST" enctype="multipart/form-data">
+                <div class="mb-6">
+                    <label class="block text-gray-700 font-medium mb-2">
+                        <i class="fas fa-upload mr-2"></i>Sélectionner plusieurs images
+                    </label>
+                    <input type="file" name="images" multiple 
+                           accept=".png,.jpg,.jpeg,.bmp,.tiff,.tif"
+                           class="w-full p-4 border-2 border-dashed border-gray-300 rounded-lg 
+                                  hover:border-blue-500 transition-colors cursor-pointer">
+                    <p class="text-gray-500 text-sm mt-2">
+                        <i class="fas fa-info-circle"></i> Sélectionnez plusieurs fichiers (Ctrl+clic)
+                    </p>
+                </div>
+
+                <div class="flex gap-4">
+                    <button type="submit" 
+                            class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold 
+                                   py-3 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-play mr-2"></i> Démarrer le traitement
+                    </button>
+                    <a href="/" 
+                       class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold 
+                              py-3 px-4 rounded-lg transition-colors text-center">
+                        <i class="fas fa-times mr-2"></i> Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Résultats -->
+        {% if batch_results %}
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                <i class="fas fa-chart-bar text-blue-600 mr-2"></i>Résultats
+            </h2>
+
+            <!-- Résumé -->
+            {% if summary %}
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600">{{ summary.total_images }}</div>
+                    <div class="text-sm text-gray-600">Images</div>
+                </div>
+                <div class="bg-green-50 p-4 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">{{ summary.total_objects }}</div>
+                    <div class="text-sm text-gray-600">Objets</div>
+                </div>
+                <div class="bg-purple-50 p-4 rounded-lg">
+                    <div class="text-2xl font-bold text-purple-600">{{ summary.average_objects }}</div>
+                    <div class="text-sm text-gray-600">Moyenne/Image</div>
+                </div>
+                <div class="bg-yellow-50 p-4 rounded-lg">
+                    <div class="text-2xl font-bold text-yellow-600">{{ summary.success_rate }}%</div>
+                    <div class="text-sm text-gray-600">Taux succès</div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Tableau -->
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="p-3 text-left">Image</th>
+                            <th class="p-3 text-left">Objets</th>
+                            <th class="p-3 text-left">Surface moyenne</th>
+                            <th class="p-3 text-left">Précision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in batch_results %}
+                        <tr class="border-t hover:bg-gray-50">
+                            <td class="p-3">{{ result.filename }}</td>
+                            <td class="p-3 font-bold">{{ result.count }}</td>
+                            <td class="p-3">{{ result.stats.mean|round(2) }}</td>
+                            <td class="p-3">{{ result.precision if result.precision else 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-6 text-center">
+                <a href="/" class="bg-gray-800 hover:bg-black text-white font-bold py-2 px-6 rounded-lg">
+                    <i class="fas fa-home mr-2"></i> Retour à l'accueil
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
